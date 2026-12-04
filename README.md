@@ -1,2 +1,2 @@
 # myFirstGame
-This is a repository for my firstgame developed using pygame
+This is a repository for my first game developed using pygame
