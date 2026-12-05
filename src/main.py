@@ -6,10 +6,10 @@ from playable.Player import Player
 pygame.init()
 
 # Configurar la ventana
-ANCHO, ALTO = 800, 600
+ANCHO, ALTO = 1648, 928
 ventana = pygame.display.set_mode((ANCHO, ALTO))
-pygame.display.set_caption("MotorRun")
 
+pygame.display.set_caption("MotorRun")
 
 
 # Colores
@@ -18,10 +18,15 @@ AZUL = (0, 0, 255)
 
 
 ejecutando = True
-x, y = 0, 500
-ancho, alto = 50, 50
+x, y = 50, 620
 velocidad = 5
-player = Player(x, y, "src\\assets\\images\\character1.png", "Edison",
+# Cargar imagen
+# escribir la logica para cambiar el fondo
+
+# Cargar fondo
+background = pygame.image.load("assets/images/background.png").convert()
+background = pygame.transform.scale(background, (ANCHO, ALTO))
+player = Player(x, y, "assets/images/player1.png", "Edison",
                 velocidad)
 GRAVITY_EVENT = pygame.USEREVENT + 1
 pygame.time.set_timer(GRAVITY_EVENT, 1000)
@@ -40,11 +45,11 @@ while ejecutando:
         elif event.type == GRAVITY_EVENT:
             gravity = True
         elif event.type == pygame.KEYDOWN:
-            if (event.type == pygame.K_UP and not pressed):
+            if (event.key == pygame.K_UP and not pressed):
                 pressed = True
                 block = True
         elif event.type == pygame.KEYUP:
-            if (event.type == pygame.K_UP):
+            if (event.key == pygame.K_UP):
                 block = False
                 pressed = False
         else:
@@ -54,7 +59,8 @@ while ejecutando:
     player.move(teclas, gravity, block)
 
     # Dibujar en pantalla
-    ventana.fill(BLANCO)
+
+    ventana.blit(background, (0, 0))
     player.draw(ventana)
 
     pygame.display.flip()  # Actualizar pantalla
