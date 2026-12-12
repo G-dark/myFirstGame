@@ -1,44 +1,152 @@
+
 import pygame
 
 
 class Player:
-    def __init__(self, x, y, skin, name, speed):
-        self.x = x
-        self.y = y
+
+    def __init__(self, x, y, skin, name, speed, coins=0):
+
+        self.image_path = skin
         self.skin = pygame.image.load(skin).convert_alpha()
+
+        self.skin = pygame.transform.scale(self.skin, (100, 100))
+        self.rect = self.skin.get_rect(topleft=(x, y))
         self.name = name
         self.speed = speed
+        self.coins = coins
+        self.lifes = 3
 
-    def change_skin(self, new_skin):
-        self.skin = pygame.image.load(new_skin).convert_alpha()
+        # Física
+        self.velocity_y = 0
+        self.gravity = 0.6
+        self.jump_force = -18
 
-    def move(self, teclas, gravity, block):
-        self.change_skin("assets/images/player1Recto.png")
-        if teclas[pygame.K_LEFT]:
-            if self.x >= 1:
-                self.x -= self.speed
-        if teclas[pygame.K_RIGHT]:
-            if self.x <= 1848:
-                self.x += self.speed
-                self.change_skin("assets/images/player1.png")
-        if teclas[pygame.K_UP] and not block:
-            if self.y >= 530:
-                self.y -= 100
-        if teclas[pygame.K_DOWN]:
-            if self.y <= 619:
-                self.y += self.speed
-        if gravity:
-            if self.y <= 619:
-                self.y += self.speed + 5
-        return self.x, self.y
+        self.on_ground = False
 
-    def draw(self, ventana):
-        skin = pygame.transform.scale(self.skin, (100, 100))
-        ventana.blit(skin, (self.x, self.y))
+        self.frames = [
+            pygame.image.load("assets/images/player1.png").convert_alpha(),
+            pygame.image.load("assets/images/playerReverso.png")
+            .convert_alpha(),
+            pygame.image.load("assets/images/player1Recto.png")
+            .convert_alpha(),
+            pygame.image.load("assets/images/player1RectoReverso.png")
+            .convert_alpha(),
+            pygame.image.load("assets/images/player1RectoHerido.png")
+                        .convert_alpha(),
+            pygame.image.load("assets/images/player1RectoReversoHerido.png")
+                        .convert_alpha(),
+            pygame.image.load("assets/images/playerReversoHerido.png")
+                        .convert_alpha(),
+            pygame.image.load("assets/images/player1Herido.png")
+                        .convert_alpha()]
+        self.last_update = pygame.time.get_ticks()
 
-    def change_position(self, x, y):
-        self.x = x
-        self.y = y
+    def change_skin(self, new_skin, image_path):
+        self.image_path = image_path
+        self.skin = new_skin
+        self.skin = pygame.transform.scale(self.skin, (100, 100))
+        self.rect = self.skin.get_rect(topleft=(self.rect.x, self.rect.y))
 
+    def jump(self):
 
+        if self.on_ground:
+            self.velocity_y = self.jump_force
+            self.on_ground = False
 
+    def update(self, keys, platforms, coins, needles, damage_sound):
+
+        # Movimiento horizontal
+        dx = 0
+        if (self.image_path == "assets/images/playerReverso.png"):
+            self.change_skin(self.frames[3],
+                             "assets/images/player1RectoReverso.png")
+        elif (self.image_path == "assets/images/player1.png" or
+              self.image_path == "assets/images/player1RectoHerido.png"):
+            self.change_skin(self.frames[2], "assets/images/player1Recto.png")
+
+        if keys[pygame.K_LEFT]:
+            self.change_skin(self.frames[1], "assets/images/playerReverso.png")
+            dx = -self.speed
+
+        if keys[pygame.K_RIGHT]:
+            self.change_skin(self.frames[0], "assets/images/player1.png")
+            dx = self.speed
+
+        self.rect.x += dx
+
+        # Colisiones horizontales
+        for platform in platforms:
+
+            if self.rect.colliderect(platform[1]):
+
+                if dx > 0:
+                    self.rect.right = platform[1].left
+
+                elif dx < 0:
+                    self.rect.left = platform[1].right
+
+        # Gravedad
+        self.velocity_y += self.gravity
+
+        # Limitar velocidad de caída
+        self.velocity_y = min(self.velocity_y, 15)
+
+        # Movimiento vertical
+        self.rect.y += int(self.velocity_y)
+
+        self.on_ground = False
+
+        # Colisiones verticales
+        for platform in platforms:
+
+            if self.rect.colliderect(platform[1]):
+
+                if self.velocity_y > 0:
+                    # Cayendo: aterrizar sobre la plataforma
+                    self.rect.bottom = platform[1].top
+                    self.velocity_y = 0
+                    self.on_ground = True
+
+                elif self.velocity_y < 0:
+                    # Subiendo: golpear la parte inferior
+                    self.rect.top = platform[1].bottom
+                    self.velocity_y = 0
+        for coin in coins:
+            if self.rect.colliderect(coin[1]):
+                coins.remove(coin)
+                self.coins += 1
+        for needle in needles:
+            if self.rect.colliderect(needle[1]):
+                damage_sound.play()
+                self.lifes -= 1
+                if self.image_path == "assets/images/playerReverso.png":
+                    self.change_skin(
+                        self.frames[6],
+                        "assets/images/playerReversoHerido.png")
+                elif self.image_path == "assets/images/player1Recto.png":
+                    self.change_skin(self.frames[4],
+                                     "assets/images/player1RectoHerido.png")
+                elif self.image_path == "assets/images/player1.png":
+                    self.change_skin(
+                                        self.frames[7],
+                                        "assets/images/player1Herido.png")
+                if self.velocity_y > 0:
+                    # Cayendo: aterrizar sobre la plataforma
+                    self.rect.bottom = needle[1].top - 80
+                    self.rect.right = needle[1].right + 102
+
+    def get_rect(self):
+        return self.rect
+
+    def get_name(self):
+        return self.name
+
+    def get_coins(self):
+        return self.coins
+
+    def get_lifes(self):
+        return self.lifes
+
+    def draw(self, screen):
+
+        screen.blit(self.skin, self.rect)
