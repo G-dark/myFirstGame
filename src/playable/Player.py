@@ -13,8 +13,8 @@ class Player:
         self.rect = self.skin.get_rect(topleft=(x, y))
         self.name = name
         self.speed = speed
-        self.coins = coins
-        self.lifes = 3
+        self._coins = coins
+        self._lifes = 3
 
         # Física
         self.velocity_y = 0
@@ -64,11 +64,11 @@ class Player:
               self.image_path == "assets/images/player1RectoHerido.png"):
             self.change_skin(self.frames[2], "assets/images/player1Recto.png")
 
-        if keys[pygame.K_LEFT]:
+        if keys[pygame.K_LEFT] and self._lifes > 0:
             self.change_skin(self.frames[1], "assets/images/playerReverso.png")
             dx = -self.speed
 
-        if keys[pygame.K_RIGHT]:
+        if keys[pygame.K_RIGHT] and self._lifes > 0:
             self.change_skin(self.frames[0], "assets/images/player1.png")
             dx = self.speed
 
@@ -114,11 +114,11 @@ class Player:
         for coin in coins:
             if self.rect.colliderect(coin[1]):
                 coins.remove(coin)
-                self.coins += 1
+                self._coins += 1
         for needle in needles:
             if self.rect.colliderect(needle[1]):
                 damage_sound.play()
-                self.lifes -= 1
+                self._lifes -= 1
                 if self.image_path == "assets/images/playerReverso.png":
                     self.change_skin(
                         self.frames[6],
@@ -142,10 +142,16 @@ class Player:
         return self.name
 
     def get_coins(self):
-        return self.coins
+        return self._coins
+
+    def set_coins(self, coins):
+        self._coins = coins
 
     def get_lifes(self):
-        return self.lifes
+        return self._lifes
+
+    def set_lifes(self, lifes):
+        self._lifes = lifes
 
     def draw(self, screen):
 
