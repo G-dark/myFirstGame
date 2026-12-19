@@ -176,7 +176,25 @@ switch = 1
 separator = 0
 indexLvl = 0
 indexScene = 0
+
+
 while running:
+
+    # fit the screen of the client
+    # calculate the scale factor
+    screen_width, screen_height = screen.get_size()
+
+    scale = min(screen_width/GAME_WIDTH, screen_height/GAME_HEIGHT)
+
+    new_width = int(GAME_WIDTH * scale)
+    new_height = int(GAME_HEIGHT * scale)
+
+    scaled_surface = pygame.transform.scale(
+     GAME_SURFACE, (new_width, new_height))
+
+    # centrar videojuego
+    x = (screen_width - new_width) // 2
+    y = (screen_height-new_height) // 2
 
     for event in pygame.event.get():
 
@@ -195,18 +213,18 @@ while running:
             if event.button == 1 and not start:
                 mouse_x, mouse_y = pygame.mouse.get_pos()
                 if (
-                    mouse_x <= GAME_WIDTH-648 and mouse_x >= GAME_WIDTH-1068
-                    and mouse_y >= GAME_HEIGHT - 432 and
-                    mouse_y <= GAME_HEIGHT - 345
+                    mouse_x <= new_width-648 and mouse_x >= new_width-1068
+                    and mouse_y >= new_height - 432 and
+                    mouse_y <= new_height - 345
                         ):
                     start = True
 
             if event.button == 1:
                 mouse_x, mouse_y = pygame.mouse.get_pos()
                 if (
-                    mouse_x <= GAME_WIDTH - 278 and mouse_x >= GAME_WIDTH - 833
-                    and mouse_y >= GAME_HEIGHT - 210 and
-                    mouse_y <= GAME_HEIGHT - 68
+                    mouse_x <= new_width - 278 and mouse_x >= new_width - 833
+                    and mouse_y >= new_height - 210 and
+                    mouse_y <= new_height - 68
                                     ):
                     player.set_lifes(3)
                     player.set_coins(0)
@@ -306,22 +324,6 @@ while running:
         player.draw(GAME_SURFACE)
         if player.get_lifes() <= 0:
             GAME_SURFACE.blit(LOOSER_SC, (0, 0))
-
-    # fit the screen of the client
-    # calculate the scale factor
-    screen_width, screen_height = screen.get_size()
-
-    scale = min(screen_width/GAME_WIDTH, screen_height/GAME_HEIGHT)
-
-    new_width = int(GAME_WIDTH * scale)
-    new_height = int(GAME_HEIGHT * scale)
-
-    scaled_surface = pygame.transform.scale(
-        GAME_SURFACE, (new_width, new_height))
-
-    # centrar videojuego
-    x = (screen_width - new_width) // 2
-    y = (screen_height-new_height) // 2
 
     screen.blit(scaled_surface, (x, y))
     # vertical lines
