@@ -34,6 +34,7 @@ GROUND_2 = pygame.image.load("assets/images/ground2.png").convert_alpha()
 GROUND_3 = pygame.image.load("assets/images/ground3.png").convert_alpha()
 GROUND_4 = pygame.image.load("assets/images/ground4.png").convert_alpha()
 GROUND_5 = pygame.image.load("assets/images/ground5.png").convert_alpha()
+MOTO_1 = pygame.image.load("assets/images/moto1.png")
 
 NEEDLE_1 = pygame.image.load("assets/images/needles1.png").convert_alpha()
 COIN_1 = pygame.image.load("assets/images/coin1.png").convert_alpha()
@@ -87,7 +88,8 @@ LVLS = [{"scenes": [{
          pygame.transform.scale(NEEDLE_1, (60, 40))
          .get_rect(topleft=(650, 520))]
 
-    ]
+    ],
+    "cosmetics": []
 
 }, {
     # 0 fixed 1 movil
@@ -96,6 +98,16 @@ LVLS = [{"scenes": [{
              [pygame.transform.scale(GROUND_5, (250, 40)),
               pygame.transform.scale(GROUND_5, (250, 40))
               .get_rect(topleft=(0, 840)), 0, 0, 2],
+             [pygame.transform.scale(GROUND_2, (250, 40)),
+              pygame.transform.scale(GROUND_2, (250, 40))
+              .get_rect(topleft=(251, 650)), 0, 0, 2],
+             [pygame.transform.scale(GROUND_2, (150, 40)),
+              pygame.transform.scale(GROUND_2, (150, 40))
+              .get_rect(topleft=(502, 520)), 0, 0, 2],
+             [pygame.transform.scale(GROUND_2, (300, 50)),
+              pygame.transform.scale(GROUND_2, (300, 50))
+              .get_rect(topleft=(652, 840)), 0, 0, 2]
+
     ],
     "coins": [
         [pygame.transform.scale(COIN_1, (40, 40)),
@@ -111,15 +123,20 @@ LVLS = [{"scenes": [{
     ],
     "needles": [
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(COIN_1, (60, 40))
-         .get_rect(topleft=(100, 840))],
+         pygame.transform.scale(NEEDLE_1, (60, 40))
+         .get_rect(topleft=(251, 620))],
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
          pygame.transform.scale(NEEDLE_1, (60, 40))
-         .get_rect(topleft=(200, 720))],
+         .get_rect(topleft=(502, 500))],
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
          pygame.transform.scale(NEEDLE_1, (60, 40))
-         .get_rect(topleft=(500, 620))]
+         .get_rect(topleft=(652, 820))]
 
+    ],
+    "cosmetics": [
+        [pygame.transform.scale(MOTO_1, (160, 130)),
+         pygame.transform.scale(MOTO_1, (160, 130))
+         .get_rect(topleft=(700, 750))],
     ]
 
 }]
@@ -178,22 +195,24 @@ while running:
             if event.button == 1 and not start:
                 mouse_x, mouse_y = pygame.mouse.get_pos()
                 if (
-                    mouse_x <= 1000 and mouse_x >= 580
-                    and mouse_y >= 496 and mouse_y <= 583
+                    mouse_x <= GAME_WIDTH-648 and mouse_x >= GAME_WIDTH-1068
+                    and mouse_y >= GAME_HEIGHT - 432 and
+                    mouse_y <= GAME_HEIGHT - 345
                         ):
                     start = True
 
             if event.button == 1:
                 mouse_x, mouse_y = pygame.mouse.get_pos()
                 if (
-                    mouse_x <= 1370 and mouse_x >= 815
-                    and mouse_y >= 718 and mouse_y <= 860
+                    mouse_x <= GAME_WIDTH - 278 and mouse_x >= GAME_WIDTH - 833
+                    and mouse_y >= GAME_HEIGHT - 210 and
+                    mouse_y <= GAME_HEIGHT - 68
                                     ):
                     player.set_lifes(3)
                     player.set_coins(0)
                     player.get_rect().x = 0
                     player.get_rect().y = 0
-                    SCENES = Cloner.copy_scenes(LVLS_COPY)
+                    LVLS = Cloner.copy_scenes(LVLS_COPY)
                     player.change_skin(player.frames[2],
                                        "assets/images/player1Recto.png")
                     indexScene = 0
@@ -227,7 +246,8 @@ while running:
         player.update(keys, LVLS[indexLvl]["scenes"][indexScene]["platforms"],
                       LVLS[indexLvl]["scenes"][indexScene]["coins"],
                       LVLS[indexLvl]["scenes"][indexScene]["needles"],
-                      DAMAGE_SOUND)
+                      LVLS[indexLvl]["scenes"][indexScene]["cosmetics"],
+                      DAMAGE_SOUND, font, GAME_SURFACE)
         for platform in LVLS[indexLvl]["scenes"][indexScene]["platforms"]:
             if platform[2] == 1:
                 for p2 in LVLS[indexLvl]["scenes"][indexScene]["platforms"]:
@@ -239,12 +259,10 @@ while running:
                             platform[1].left = p2[1].right
                             switch *= -1
                             separator = 1
-                            print(f"switch: {switch}, p2: {p2[1].left}")
 
                         if platform[4] == 0 and switch == 1 and separator == 0:
                             platform[1].right = p2[1].left
                             switch = -1
-                            print(f"switch: {switch}, p2: {p2[1].left}")
 
                         separator = 0
 
@@ -265,16 +283,23 @@ while running:
             # Dibujar agujas
             for needle in LVLS[indexLvl]["scenes"][indexScene]["needles"]:
                 GAME_SURFACE.blit(needle[0], needle[1])
+
+            # Dibujar accesorios si hay
+            cosmeticos = LVLS[indexLvl]["scenes"][indexScene]["cosmetics"]
+            if len(cosmeticos) > 0:
+                for cosmetic in cosmeticos:
+                    GAME_SURFACE.blit(cosmetic[0], cosmetic[1])
         # Dibujar jugador
         if player.get_rect().x > GAME_WIDTH:
             indexScene += 1
             player.get_rect().x = 0
-            player.get_rect().y = 840
+            player.get_rect().y = 700
 
         if player.get_rect().y > GAME_HEIGHT:
             player.set_lifes(player.get_lifes()-1)
             player.get_rect().x = 0
             player.get_rect().y = 0
+            indexScene = 0
             player.change_skin(player.frames[2],
                                "assets/images/player1Recto.png")
 
