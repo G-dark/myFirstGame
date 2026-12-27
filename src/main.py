@@ -1,6 +1,7 @@
 import pygame
 from playable.Player import Player
 from Utils.Utils import Cloner
+from Utils.Utils import Responsive
 
 
 pygame.mixer.pre_init(
@@ -79,13 +80,13 @@ LVLS = [{"scenes": [{
     ],
     "needles": [
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(COIN_1, (60, 40))
+         pygame.transform.scale(COIN_1, (50, 30))
          .get_rect(topleft=(200, 720))],
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(NEEDLE_1, (60, 40))
+         pygame.transform.scale(NEEDLE_1, (50, 30))
          .get_rect(topleft=(450, 620))],
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(NEEDLE_1, (60, 40))
+         pygame.transform.scale(NEEDLE_1, (50, 30))
          .get_rect(topleft=(650, 520))]
 
     ],
@@ -100,10 +101,10 @@ LVLS = [{"scenes": [{
               .get_rect(topleft=(0, 840)), 0, 0, 2],
              [pygame.transform.scale(GROUND_2, (250, 40)),
               pygame.transform.scale(GROUND_2, (250, 40))
-              .get_rect(topleft=(251, 650)), 0, 0, 2],
+              .get_rect(topleft=(251, 750)), 0, 0, 2],
              [pygame.transform.scale(GROUND_2, (150, 40)),
               pygame.transform.scale(GROUND_2, (150, 40))
-              .get_rect(topleft=(502, 520)), 0, 0, 2],
+              .get_rect(topleft=(502, 620)), 0, 0, 2],
              [pygame.transform.scale(GROUND_2, (300, 50)),
               pygame.transform.scale(GROUND_2, (300, 50))
               .get_rect(topleft=(652, 840)), 0, 0, 2]
@@ -123,20 +124,20 @@ LVLS = [{"scenes": [{
     ],
     "needles": [
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(NEEDLE_1, (60, 40))
-         .get_rect(topleft=(251, 620))],
+         pygame.transform.scale(NEEDLE_1, (50, 30))
+         .get_rect(topleft=(251, 720))],
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(NEEDLE_1, (60, 40))
-         .get_rect(topleft=(502, 500))],
+         pygame.transform.scale(NEEDLE_1, (50, 30))
+         .get_rect(topleft=(502, 600))],
         [pygame.transform.scale(NEEDLE_1, (60, 40)),
-         pygame.transform.scale(NEEDLE_1, (60, 40))
+         pygame.transform.scale(NEEDLE_1, (50, 30))
          .get_rect(topleft=(652, 820))]
 
     ],
     "cosmetics": [
         [pygame.transform.scale(MOTO_1, (160, 130)),
          pygame.transform.scale(MOTO_1, (160, 130))
-         .get_rect(topleft=(700, 750))],
+         .get_rect(topleft=(700, 740))],
     ]
 
 }]
@@ -176,8 +177,34 @@ switch = 1
 separator = 0
 indexLvl = 0
 indexScene = 0
+looser_screen = False
+btn_play = Responsive.responsive_button(
+    screen, 0.3433, 0.5207, 0.3002, 0.1105
+)
 
+btn_options = Responsive.responsive_button(
+    screen, 0.3433, 0.6397, 0.3002, 0.1031
+)
 
+btn_exit = Responsive.responsive_button(
+    screen, 0.3439, 0.7481, 0.2996, 0.1020
+)
+
+btn_menu = Responsive.responsive_button(
+    screen,
+    0.1406,
+    0.7758,
+    0.3457,
+    0.1817
+)
+
+btn_replay = Responsive.responsive_button(
+    screen,
+    0.4994,
+    0.7758,
+    0.3481,
+    0.1817
+)
 while running:
 
     # fit the screen of the client
@@ -206,26 +233,30 @@ while running:
         if event.type == pygame.KEYDOWN and player.get_lifes() > 0:
 
             if event.key == pygame.K_SPACE:
-                player.jump()
+                if player.on_ground:
+                    player.jump()
 
         if event.type == pygame.MOUSEBUTTONDOWN:
 
             if event.button == 1 and not start:
-                mouse_x, mouse_y = pygame.mouse.get_pos()
-                if (
-                    mouse_x <= new_width-648 and mouse_x >= new_width-1068
-                    and mouse_y >= new_height - 432 and
-                    mouse_y <= new_height - 345
-                        ):
+
+                if btn_play.collidepoint(event.pos):
+                    print("Jugar")
                     start = True
 
-            if event.button == 1:
-                mouse_x, mouse_y = pygame.mouse.get_pos()
-                if (
-                    mouse_x <= new_width - 278 and mouse_x >= new_width - 833
-                    and mouse_y >= new_height - 210 and
-                    mouse_y <= new_height - 68
-                                    ):
+                elif btn_options.collidepoint(event.pos):
+                    print("Opciones")
+
+                elif btn_exit.collidepoint(event.pos):
+                    print("Salir")
+                    pygame.quit()
+
+            if event.button == 1 and looser_screen:
+                if btn_menu.collidepoint(event.pos):
+                    print("Volver al menú principal")
+                    start = False
+                elif btn_replay.collidepoint(event.pos):
+                    print("Volver a jugar")
                     player.set_lifes(3)
                     player.set_coins(0)
                     player.get_rect().x = 0
@@ -234,6 +265,7 @@ while running:
                     player.change_skin(player.frames[2],
                                        "assets/images/player1Recto.png")
                     indexScene = 0
+
     keys = pygame.key.get_pressed()
 
     if not start:
@@ -308,7 +340,7 @@ while running:
                 for cosmetic in cosmeticos:
                     GAME_SURFACE.blit(cosmetic[0], cosmetic[1])
         # Dibujar jugador
-        if player.get_rect().x > GAME_WIDTH:
+        if player.get_rect().x > GAME_WIDTH - 100:
             indexScene += 1
             player.get_rect().x = 0
             player.get_rect().y = 700
@@ -324,6 +356,9 @@ while running:
         player.draw(GAME_SURFACE)
         if player.get_lifes() <= 0:
             GAME_SURFACE.blit(LOOSER_SC, (0, 0))
+            looser_screen = True
+        else:
+            looser_screen = False
 
     screen.blit(scaled_surface, (x, y))
     # vertical lines

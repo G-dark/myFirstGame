@@ -16,6 +16,13 @@ class Player:
         self._coins = coins
         self._lifes = 3
 
+        self.cosmetic_on = False
+        self.current_moto = []
+        self.using_moto = False
+
+        self.coyote_time = 100
+        self.last_ground_time = 0
+
         # Física
         self.velocity_y = 0
         self.gravity = 0.6
@@ -40,25 +47,39 @@ class Player:
             pygame.image.load("assets/images/player1Herido.png")
             .convert_alpha(),
             pygame.image.load("assets/images/moto1WithPlayer.png")
+            .convert_alpha(),
+            pygame.image.load("assets/images/moto1WithPlayerJumping.png")
             .convert_alpha()]
         self.last_update = pygame.time.get_ticks()
 
     def change_skin(self, new_skin, image_path):
         self.image_path = image_path
         self.skin = new_skin
-        self.skin = pygame.transform.scale(self.skin, (100, 100))
+        if (
+            image_path == "assets/images/moto1WithPlayer.png"
+            or image_path == "assets/images/moto1WithPlayerJumping.png"
+                ):
+            self.skin = pygame.transform.scale(self.skin, (160, 130))
+        else:
+            self.skin = pygame.transform.scale(self.skin, (100, 100))
         self.rect = self.skin.get_rect(topleft=(self.rect.x, self.rect.y))
 
     def jump(self):
 
-        if self.on_ground:
+        current_time = pygame.time.get_ticks()
+
+        if self.on_ground or (
+            current_time - self.last_ground_time < self.coyote_time
+        ):
             self.velocity_y = self.jump_force
             self.on_ground = False
+            self.last_ground_time = 0
+            if self.image_path == "assets/images/moto1WithPlayer.png":
+                self.change_skin(self.frames[9],
+                                 "assets/images/moto1WithPlayerJumping.png")
 
     def update(self, keys, platforms, coins, needles, cosmetics, damage_sound,
                font, surface):
-        cosmetic_on = False
-        current_moto = []
         # Movimiento horizontal
         dx = 0
         if (self.image_path == "assets/images/playerReverso.png"):
@@ -68,24 +89,43 @@ class Player:
               self.image_path == "assets/images/player1RectoHerido.png"):
             self.change_skin(self.frames[2], "assets/images/player1Recto.png")
 
-        if keys[pygame.K_LEFT] and self._lifes > 0:
-            self.change_skin(self.frames[1], "assets/images/playerReverso.png")
+        if (keys[pygame.K_LEFT] and self._lifes > 0):
+            if (
+                self.image_path != "assets/images/moto1WithPlayer.png"
+                and
+                self.image_path != "assets/images/moto1WithPlayerJumping.png"
+                    ):
+                self.change_skin(self.frames[1],
+                                 "assets/images/playerReverso.png")
             dx = -self.speed
 
-        if keys[pygame.K_RIGHT] and self._lifes > 0:
-            self.change_skin(self.frames[0], "assets/images/player1.png")
+        if (
+             keys[pygame.K_RIGHT] and self._lifes > 0
+        ):
+            if (
+                self.image_path != "assets/images/moto1WithPlayer.png"
+                and
+                self.image_path != "assets/images/moto1WithPlayerJumping.png"
+                    ):
+                self.change_skin(self.frames[0], "assets/images/player1.png")
             dx = self.speed
 
-        if keys[pygame.K_e] and self._lifes > 0 and cosmetic_on:
-            cosmetic_on = False
+        if keys[pygame.K_e] and self._lifes > 0 and self.cosmetic_on is True:
+            self.cosmetic_on = False
             self.change_skin(self.frames[8],
                              "assets/images/moto1WithPlayer.png")
+            cosmetics.remove(self.current_moto)
+            self.using_moto = True
+
         if (
             keys[pygame.K_d] and self._lifes > 0
             and self.image_path == "assets/images/moto1WithPlayer.png"
         ):
             self.change_skin(self.frames[2], "assets/images/player1Recto.png")
-            current_moto[1].x, current_moto[1].y = self.rect.x, self.rect.y
+            self.current_moto[1].x = self.rect.x
+            self.current_moto[1].y = self.rect.y
+            cosmetics.append(self.current_moto)
+            self.using_moto = False
 
         self.rect.x += dx
 
@@ -151,11 +191,20 @@ class Player:
                     self.rect.right = needle[1].right + 102
         for cosmetic in cosmetics:
             if self.rect.colliderect(cosmetic[1]):
-                usarCosmetico = font.render("Equipar", True, (0, 0, 0))
+                usarCosmetico = font.render("Equipar presiona e",
+                                            True, (0, 0, 0))
                 surface.blit(usarCosmetico, (cosmetic[1].x + 80,
                                              cosmetic[1].y - 65))
-                current_moto = cosmetic
-                cosmetic_on = True
+                self.current_moto = cosmetic
+                self.cosmetic_on = True
+
+        if self.on_ground:
+            self.last_ground_time = pygame.time.get_ticks()
+            if (
+                self.image_path == "assets/images/moto1WithPlayerJumping.png"
+            ):
+                self.change_skin(self.frames[8],
+                                 "assets/images/moto1WithPlayer.png")
 
     def get_rect(self):
         return self.rect
