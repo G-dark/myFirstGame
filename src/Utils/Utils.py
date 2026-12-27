@@ -23,3 +23,17 @@ class Cloner:
             return tuple(Cloner.copy_scenes(item) for item in obj)
         else:
             return obj
+
+
+class Responsive:
+
+    def responsive_button(screen, x, y, width, height):
+
+        WIDTH, HEIGHT = screen.get_size()
+
+        return pygame.Rect(
+            int(WIDTH * x),
+            int(HEIGHT * y),
+            int(WIDTH * width),
+            int(HEIGHT * height)
+        )
